@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="My Tracker" />
+  <title>My Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg-secondary: #f5f5f4;
+      --bg-tertiary: #efefed;
+      --text: #1a1a18;
+      --text-secondary: #6b6b67;
+      --text-tertiary: #9c9c97;
+      --border: rgba(0,0,0,0.12);
+      --border-md: rgba(0,0,0,0.22);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+      --blue-bg: #E6F1FB;
+      --blue-text: #185FA5;
+      --green-bg: #EAF3DE;
+      --green-text: #3B6D11;
+      --amber-bg: #FAEEDA;
+      --amber-text: #854F0B;
+      --red-bg: #FCEBEB;
+      --red-text: #A32D2D;
+      --teal-bg: #E1F5EE;
+      --teal-text: #0F6E56;
+      --coral-bg: #FAECE7;
+      --coral-text: #993C1D;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1a;
+        --bg-secondary: #252523;
+        --bg-tertiary: #2e2e2b;
+        --text: #f0f0ec;
+        --text-secondary: #a0a09b;
+        --text-tertiary: #6b6b67;
+        --border: rgba(255,255,255,0.10);
+        --border-md: rgba(255,255,255,0.20);
+        --blue-bg: #042C53;
+        --blue-text: #B5D4F4;
+        --green-bg: #173404;
+        --green-text: #C0DD97;
+        --amber-bg: #412402;
+        --amber-text: #FAC775;
+        --red-bg: #501313;
+        --red-text: #F7C1C1;
+        --teal-bg: #04342C;
+        --teal-text: #9FE1CB;
+        --coral-bg: #4A1B0C;
+        --coral-text: #F5C4B3;
+      }
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg-tertiary);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      background: var(--bg-tertiary);
+      min-height: 100vh;
+      padding-bottom: 80px;
+    }
+
+    .header {
+      background: var(--bg);
+      border-bottom: 0.5px solid var(--border);
+      padding: 16px 16px 0;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .app-title { font-size: 24px; font-weight: 600; color: var(--text); }
+    .app-date { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+
+    .nav {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 1px;
+    }
+    .nav::-webkit-scrollbar { display: none; }
+
+    .tab {
+      flex-shrink: 0;
+      padding: 7px 16px;
+      border-radius: 20px 20px 0 0;
+      border: none;
+      font-size: 13px;
+      font-weight: 500;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: var(--font);
+    }
+    .tab.active {
+      background: var(--bg-tertiary);
+      color: var(--text);
+    }
+
+    .content { padding: 16px; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+    }
+
+    .stat-label { font-size: 11px; color: var(--text-tertiary); margin-bottom: 6px; }
+    .stat-value { font-size: 26px; font-weight: 600; color: var(--text); line-height: 1; }
+    .stat-unit { font-size: 13px; font-weight: 400; color: var(--text-secondary); }
+
+    label.field-label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+      margin-top: 10px;
+    }
+    label.field-label:first-child { margin-top: 0; }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      background: var(--bg-secondary);
+      color: var(--text);
+      font-family: var(--font);
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--text-secondary);
+    }
+    textarea { resize: none; height: 70px; line-height: 1.5; }
+
+    .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--text);
+      color: var(--bg);
+      margin-top: 14px;
+      font-family: var(--font);
+      transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.7; }
+    .btn-sm {
+      width: auto;
+      padding: 9px 16px;
+      margin-top: 0;
+      font-size: 14px;
+    }
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 0.5px solid var(--border-md);
+    }
+
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 11px 0;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .log-item:last-child { border-bottom: none; }
+    .log-label { font-size: 15px; color: var(--text); font-weight: 500; }
+    .log-sub { font-size: 12px; color: var(--text-secondary); margin-top: 3px; line-height: 1.4; }
+    .log-right { font-size: 12px; color: var(--text-tertiary); text-align: right; flex-shrink: 0; padding-left: 8px; }
+
+    .del-btn {
+      display: block;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-family: var(--font);
+      padding: 0;
+    }
+    .del-btn:hover { color: #c0392b; }
+
+    .habit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 0;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .habit-row:last-child { border-bottom: none; }
+    .habit-name { font-size: 15px; color: var(--text); }
+
+    .check-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 0.5px solid var(--border-md);
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+    .check-btn.done {
+      background: var(--text);
+      border-color: transparent;
+      color: var(--bg);
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--text-tertiary);
+      font-size: 14px;
+      padding: 2.5rem 0;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      margin-left: 6px;
+      font-weight: 500;
+    }
+
+    .set-header {
+      display: grid;
+      grid-template-columns: 28px 1fr 1fr 28px;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .set-col-label {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      text-align: center;
+    }
+    .set-row {
+      display: grid;
+      grid-template-columns: 28px 1fr 1fr 28px;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .set-num {
+      font-size: 13px;
+      color: var(--text-tertiary);
+      text-align: center;
+    }
+    .set-row input { margin: 0; padding: 8px 10px; font-size: 14px; }
+    .remove-set {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 0.5px solid var(--border);
+      background: none;
+      color: var(--text-tertiary);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      font-family: var(--font);
+    }
+
+    .add-set-btn {
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-family: var(--font);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      padding: 4px 0 10px;
+      display: inline-block;
+    }
+
+    /* Advice box */
+    .advice-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 11px 0;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .advice-item:last-child { border-bottom: none; }
+    .advice-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .advice-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+    .advice-sub { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+    .advice-tag {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 8px;
+      margin-top: 5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .tag-rest { background: var(--blue-bg); color: var(--blue-text); }
+    .tag-train { background: var(--green-bg); color: var(--green-text); }
+    .tag-fuel { background: var(--amber-bg); color: var(--amber-text); }
+    .tag-recover { background: var(--coral-bg); color: var(--coral-text); }
+
+    .refresh-link {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      background: none;
+      border: none;
+      font-family: var(--font);
+    }
+
+    .habit-actions { display: flex; align-items: center; gap: 10px; }
+
+    .add-habit-row { display: flex; gap: 8px; margin-top: 14px; }
+    .add-habit-row input { margin: 0; flex: 1; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="app-title">My Tracker</div>
+        <div class="app-date" id="today-date"></div>
+      </div>
+    </div>
+    <div class="nav">
+      <button class="tab active" onclick="showTab('dashboard', this)">Dashboard</button>
+      <button class="tab" onclick="showTab('workout', this)">Lifting</button>
+      <button class="tab" onclick="showTab('pickleball', this)">Pickleball</button>
+      <button class="tab" onclick="showTab('nutrition', this)">Nutrition</button>
+      <button class="tab" onclick="showTab('habits', this)">Habits</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="section active" id="tab-dashboard">
+      <div class="stat-grid">
+        <div class="stat"><div class="stat-label">Workouts this week</div><div class="stat-value" id="dash-workouts">0</div></div>
+        <div class="stat"><div class="stat-label">Pickleball sessions</div><div class="stat-value" id="dash-pickle">0</div></div>
+        <div class="stat"><div class="stat-label">Calories today</div><div class="stat-value" id="dash-cals">0</div></div>
+        <div class="stat"><div class="stat-label">Habits done today</div><div class="stat-value" id="dash-habits">0/0</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Recent activity</div>
+        <div id="dash-recent"><div class="empty">No activity yet — start logging!</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Today's advice <button class="refresh-link" onclick="renderAdvice()">refresh</button></div>
+        <div id="dash-advice"><div class="empty">Loading...</div></div>
+      </div>
+    </div>
+
+    <!-- WORKOUT -->
+    <div class="section" id="tab-workout">
+      <div class="card">
+        <div class="card-title">Log an exercise</div>
+        <label class="field-label">Exercise name</label>
+        <input type="text" id="w-name" placeholder="e.g. Bench Press" />
+        <label class="field-label" style="margin-top:12px;">Sets</label>
+        <div class="set-header">
+          <span class="set-col-label">#</span>
+          <span class="set-col-label">Weight (lbs)</span>
+          <span class="set-col-label">Reps</span>
+          <span></span>
+        </div>
+        <div id="sets-container">
+          <div class="set-row" data-set="0">
+            <span class="set-num">1</span>
+            <input type="number" placeholder="135" />
+            <input type="number" placeholder="8" />
+            <button class="remove-set" onclick="removeSet(this)">×</button>
+          </div>
+        </div>
+        <button class="add-set-btn" onclick="addSet()">+ add set</button>
+        <label class="field-label">Notes (optional)</label>
+        <input type="text" id="w-notes" placeholder="How did it feel?" />
+        <button class="btn" onclick="logWorkout()">Save exercise</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Workout log</div>
+        <div id="workout-log"><div class="empty">No workouts logged yet</div></div>
+      </div>
+    </div>
+
+    <!-- PICKLEBALL -->
+    <div class="section" id="tab-pickleball">
+      <div class="card">
+        <div class="card-title">Log a session</div>
+        <div class="row">
+          <div>
+            <label class="field-label">Duration (min)</label>
+            <input type="number" id="p-duration" placeholder="60" />
+          </div>
+          <div>
+            <label class="field-label">Intensity</label>
+            <select id="p-intensity">
+              <option>Casual</option>
+              <option>Competitive</option>
+              <option>Drill</option>
+            </select>
+          </div>
+        </div>
+        <label class="field-label">Result / Notes</label>
+        <textarea id="p-notes" placeholder="Won 3-2, worked on backhand dinks..."></textarea>
+        <button class="btn" onclick="logPickleball()">Save session</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Session history</div>
+        <div id="pickleball-log"><div class="empty">No sessions logged yet</div></div>
+      </div>
+    </div>
+
+    <!-- NUTRITION -->
+    <div class="section" id="tab-nutrition">
+      <div class="stat-grid" style="margin-bottom:12px;">
+        <div class="stat"><div class="stat-label">Calories today</div><div class="stat-value" id="n-total-cal">0</div></div>
+        <div class="stat"><div class="stat-label">Protein today</div><div class="stat-value" id="n-total-prot">0<span class="stat-unit">g</span></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Log a meal</div>
+        <label class="field-label">Food / meal name</label>
+        <input type="text" id="n-food" placeholder="e.g. Chicken & rice" />
+        <div class="row" style="margin-top:10px;">
+          <div>
+            <label class="field-label">Calories</label>
+            <input type="number" id="n-cal" placeholder="500" />
+          </div>
+          <div>
+            <label class="field-label">Protein (g)</label>
+            <input type="number" id="n-prot" placeholder="40" />
+          </div>
+        </div>
+        <label class="field-label">Meal type</label>
+        <select id="n-meal">
+          <option>Breakfast</option>
+          <option>Lunch</option>
+          <option>Dinner</option>
+          <option>Snack</option>
+        </select>
+        <button class="btn" onclick="logNutrition()">Save meal</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Today's meals</div>
+        <div id="nutrition-log"><div class="empty">No meals logged yet</div></div>
+      </div>
+    </div>
+
+    <!-- HABITS -->
+    <div class="section" id="tab-habits">
+      <div class="card">
+        <div class="card-title">Today's habits</div>
+        <div id="habits-list"></div>
+        <div class="add-habit-row">
+          <input type="text" id="new-habit" placeholder="Add a new habit..." />
+          <button class="btn btn-outline btn-sm" onclick="addHabit()">Add</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const today = new Date().toLocaleDateString('en-CA');
+  const dayOfWeek = new Date().getDay();
+  document.getElementById('today-date').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+  function load(key, fallback) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+  }
+  function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} }
+
+  let workouts = load('wk_workouts', []);
+  let pickleball = load('wk_pickleball', []);
+  let nutrition = load('wk_nutrition', []);
+  let habits = load('wk_habits', []);
+  let habitDone = load('wk_habitdone_' + today, []);
+  let setCount = 1;
+
+  if (!habits.length) {
+    habits = [{ name: 'Morning warm-up', id: 1 }, { name: 'Drink 2L water', id: 2 }, { name: 'Stretch after workout', id: 3 }];
+    save('wk_habits', habits);
+  }
+
+  function showTab(id, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    btn.classList.add('active');
+    renderAll();
+  }
+
+  function addSet() {
+    const c = document.getElementById('sets-container');
+    const idx = setCount++;
+    const div = document.createElement('div');
+    div.className = 'set-row';
+    div.innerHTML = `<span class="set-num">${idx + 1}</span><input type="number" placeholder="135" /><input type="number" placeholder="8" /><button class="remove-set" onclick="removeSet(this)">×</button>`;
+    c.appendChild(div);
+  }
+
+  function removeSet(btn) {
+    if (document.querySelectorAll('.set-row').length > 1) btn.closest('.set-row').remove();
+  }
+
+  function logWorkout() {
+    const name = document.getElementById('w-name').value.trim();
+    if (!name) return;
+    const sets = [];
+    document.querySelectorAll('.set-row').forEach(row => {
+      const inputs = row.querySelectorAll('input');
+      sets.push({ weight: inputs[0].value || '—', reps: inputs[1].value || '—' });
+    });
+    const notes = document.getElementById('w-notes').value.trim();
+    workouts.unshift({ name, sets, notes, date: today, ts: Date.now() });
+    save('wk_workouts', workouts);
+    document.getElementById('w-name').value = '';
+    document.getElementById('w-notes').value = '';
+    renderWorkout(); renderDash();
+  }
+
+  function logPickleball() {
+    const duration = document.getElementById('p-duration').value || '60';
+    const intensity = document.getElementById('p-intensity').value;
+    const notes = document.getElementById('p-notes').value.trim();
+    pickleball.unshift({ duration, intensity, notes, date: today, ts: Date.now() });
+    save('wk_pickleball', pickleball);
+    document.getElementById('p-duration').value = '';
+    document.getElementById('p-notes').value = '';
+    renderPickleball(); renderDash();
+  }
+
+  function logNutrition() {
+    const food = document.getElementById('n-food').value.trim();
+    if (!food) return;
+    const cal = parseInt(document.getElementById('n-cal').value) || 0;
+    const prot = parseInt(document.getElementById('n-prot').value) || 0;
+    const meal = document.getElementById('n-meal').value;
+    nutrition.unshift({ food, cal, prot, meal, date: today, ts: Date.now() });
+    save('wk_nutrition', nutrition);
+    document.getElementById('n-food').value = '';
+    document.getElementById('n-cal').value = '';
+    document.getElementById('n-prot').value = '';
+    renderNutrition(); renderDash();
+  }
+
+  function addHabit() {
+    const name = document.getElementById('new-habit').value.trim();
+    if (!name) return;
+    habits.push({ name, id: Date.now() });
+    save('wk_habits', habits);
+    document.getElementById('new-habit').value = '';
+    renderHabits();
+  }
+
+  function toggleHabit(id) {
+    const idx = habitDone.indexOf(id);
+    if (idx === -1) habitDone.push(id); else habitDone.splice(idx, 1);
+    save('wk_habitdone_' + today, habitDone);
+    renderHabits(); renderDash();
+  }
+
+  function deleteHabit(id) { habits = habits.filter(h => h.id !== id); save('wk_habits', habits); renderHabits(); }
+  function deleteWorkout(ts) { workouts = workouts.filter(w => w.ts !== ts); save('wk_workouts', workouts); renderWorkout(); renderDash(); }
+  function deletePickle(ts) { pickleball = pickleball.filter(p => p.ts !== ts); save('wk_pickleball', pickleball); renderPickleball(); renderDash(); }
+  function deleteNutrition(ts) { nutrition = nutrition.filter(n => n.ts !== ts); save('wk_nutrition', nutrition); renderNutrition(); renderDash(); }
+
+  function getMusclesHit() {
+    const map = { bench: 'chest', press: 'chest', chest: 'chest', push: 'chest', squat: 'legs', leg: 'legs', lunge: 'legs', deadlift: 'back', row: 'back', pull: 'back', lat: 'back', curl: 'biceps', bicep: 'biceps', tricep: 'triceps', dip: 'triceps', shoulder: 'shoulders', overhead: 'shoulders', ohp: 'shoulders', delt: 'shoulders', calf: 'calves', ab: 'abs', core: 'abs', plank: 'abs' };
+    const recent = workouts.filter(w => (new Date(today) - new Date(w.date)) / 86400000 <= 3);
+    const hit = new Set();
+    recent.forEach(w => { const n = w.name.toLowerCase(); Object.entries(map).forEach(([k, v]) => { if (n.includes(k)) hit.add(v); }); });
+    return hit;
+  }
+
+  function renderAdvice() {
+    const el = document.getElementById('dash-advice');
+    const recentWorkoutDates = [...new Set(workouts.slice(0, 10).map(w => w.date))];
+    const recentPickle = pickleball.filter(p => (new Date(today) - new Date(p.date)) / 86400000 <= 2);
+    const todayCals = nutrition.filter(n => n.date === today).reduce((a, n) => a + n.cal, 0);
+    const todayProt = nutrition.filter(n => n.date === today).reduce((a, n) => a + n.prot, 0);
+    const musclesHit = getMusclesHit();
+    const allMuscles = ['chest', 'back', 'legs', 'shoulders', 'biceps', 'triceps', 'abs', 'calves'];
+    const rested = allMuscles.filter(m => !musclesHit.has(m));
+    const advices = [];
+
+    if (recentWorkoutDates.length >= 3) {
+      advices.push({ icon: '😴', bg: 'var(--blue-bg)', title: 'Consider a rest day', sub: `You've trained ${recentWorkoutDates.length} days in a row. Muscles grow during recovery — a rest day today will make you stronger tomorrow.`, tag: 'rest', tagClass: 'tag-rest' });
+    }
+
+    if (rested.length > 0) {
+      const pick = rested.slice(0, 2).join(' and ');
+      advices.push({ icon: '💪', bg: 'var(--green-bg)', title: `Hit your ${pick} today`, sub: `You haven't trained ${pick} in the last few days. A balanced program hits all muscle groups weekly.`, tag: 'train', tagClass: 'tag-train' });
+    }
+
+    if (recentPickle.length > 0 && recentPickle[0].intensity === 'Competitive') {
+      advices.push({ icon: '🏓', bg: 'var(--amber-bg)', title: 'Ease up after pickleball', sub: 'After a competitive session, your joints and lateral muscles need recovery. Keep today light — stretching or a casual walk.', tag: 'recover', tagClass: 'tag-recover' });
+    }
+
+    if (todayProt < 100 && nutrition.filter(n => n.date === today).length > 0) {
+      advices.push({ icon: '🥩', bg: 'var(--amber-bg)', title: 'Boost your protein', sub: `You're at ${todayProt}g protein today. For heavy lifting, aim for 150–180g. Add a protein source to your next meal.`, tag: 'fuel', tagClass: 'tag-fuel' });
+    }
+
+    if (todayCals > 0 && todayCals < 1800) {
+      advices.push({ icon: '🍽️', bg: 'var(--amber-bg)', title: 'Fuel up more today', sub: `Only ${todayCals} calories logged so far. Undereating limits strength gains and recovery — especially on training days.`, tag: 'fuel', tagClass: 'tag-fuel' });
+    }
+
+    const dayTips = [
+      { icon: '🧘', bg: 'var(--teal-bg)', title: 'Active recovery Sunday', sub: 'Light stretching or a walk today keeps blood flowing without taxing your muscles. Heavy lifts can wait until Monday.', tag: 'recover', tagClass: 'tag-recover' },
+      { icon: '💪', bg: 'var(--green-bg)', title: 'Strong start to the week', sub: 'Monday is perfect for a big compound lift — bench, squat, or deadlift. Energy levels tend to be high early in the week.', tag: 'train', tagClass: 'tag-train' },
+      { icon: '🏓', bg: 'var(--teal-bg)', title: 'Good day for pickleball', sub: 'Tuesday is a great day to get a court session in — your body is warmed up from the week but not yet fatigued.', tag: 'train', tagClass: 'tag-train' },
+      { icon: '🔁', bg: 'var(--green-bg)', title: 'Mid-week accessory work', sub: 'Wednesday is ideal for lighter accessory exercises — cable work, isolation movements, or a core session.', tag: 'train', tagClass: 'tag-train' },
+      { icon: '🏋️', bg: 'var(--green-bg)', title: 'Push for a PR today', sub: 'Thursday energy is often underrated. Great day to attempt a personal record or add extra weight to your main lift.', tag: 'train', tagClass: 'tag-train' },
+      { icon: '😴', bg: 'var(--blue-bg)', title: 'Wind down before the weekend', sub: 'Friday is a good day to either finish strong or rest — set yourself up for a quality weekend session or game.', tag: 'rest', tagClass: 'tag-rest' },
+      { icon: '🏋️', bg: 'var(--green-bg)', title: 'Weekend warrior session', sub: 'Saturday often has the most time to train. Perfect for a longer session or a full upper/lower split.', tag: 'train', tagClass: 'tag-train' },
+    ];
+    advices.push(dayTips[dayOfWeek]);
+    advices.push({ icon: '🦵', bg: 'var(--coral-bg)', title: 'Hip mobility reminder', sub: 'Before any heavy lifting or pickleball — spend 5 min on hip circles and leg swings. Protects your hips long-term.', tag: 'recover', tagClass: 'tag-recover' });
+    advices.push({ icon: '🔥', bg: 'var(--coral-bg)', title: 'Warm up before you lift', sub: '5–10 min of light cardio + dynamic stretching before your session reduces injury risk and primes your muscles.', tag: 'train', tagClass: 'tag-train' });
+    advices.push({ icon: '💧', bg: 'var(--blue-bg)', title: 'Stay hydrated', sub: 'Aim for 2–3L of water today. Even mild dehydration cuts strength output and slows muscle recovery.', tag: 'fuel', tagClass: 'tag-fuel' });
+
+    const shown = advices.slice(0, 3);
+    el.innerHTML = shown.map(a =>
+      `<div class="advice-item">
+        <div class="advice-icon" style="background:${a.bg}">${a.icon}</div>
+        <div>
+          <div class="advice-title">${a.title}</div>
+          <div class="advice-sub">${a.sub}</div>
+          <span class="advice-tag ${a.tagClass}">${a.tag}</span>
+        </div>
+      </div>`
+    ).join('');
+  }
+
+  function renderWorkout() {
+    const el = document.getElementById('workout-log');
+    if (!workouts.length) { el.innerHTML = '<div class="empty">No workouts logged yet</div>'; return; }
+    el.innerHTML = workouts.slice(0, 30).map(w => {
+      const sets = w.sets ? w.sets.map((s, i) => `Set ${i + 1}: ${s.weight}lbs × ${s.reps}`).join(' · ') : '';
+      return `<div class="log-item">
+        <div>
+          <div class="log-label">${w.name}</div>
+          <div class="log-sub">${sets}</div>
+          ${w.notes ? `<div class="log-sub">${w.notes}</div>` : ''}
+        </div>
+        <div class="log-right">${w.date}<button class="del-btn" onclick="deleteWorkout(${w.ts})">remove</button></div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderPickleball() {
+    const el = document.getElementById('pickleball-log');
+    if (!pickleball.length) { el.innerHTML = '<div class="empty">No sessions logged yet</div>'; return; }
+    el.innerHTML = pickleball.slice(0, 30).map(p =>
+      `<div class="log-item">
+        <div>
+          <div class="log-label">${p.intensity} · ${p.duration} min</div>
+          ${p.notes ? `<div class="log-sub">${p.notes}</div>` : ''}
+        </div>
+        <div class="log-right">${p.date}<button class="del-btn" onclick="deletePickle(${p.ts})">remove</button></div>
+      </div>`
+    ).join('');
+  }
+
+  function renderNutrition() {
+    const todayMeals = nutrition.filter(n => n.date === today);
+    document.getElementById('n-total-cal').textContent = todayMeals.reduce((a, n) => a + n.cal, 0);
+    document.getElementById('n-total-prot').innerHTML = `${todayMeals.reduce((a, n) => a + n.prot, 0)}<span class="stat-unit">g</span>`;
+    const el = document.getElementById('nutrition-log');
+    const todayOnly = nutrition.filter(n => n.date === today);
+    if (!todayOnly.length) { el.innerHTML = '<div class="empty">No meals logged today</div>'; return; }
+    el.innerHTML = todayOnly.map(n =>
+      `<div class="log-item">
+        <div>
+          <div class="log-label">${n.food}</div>
+          <div class="log-sub">${n.meal} · ${n.cal} kcal · ${n.prot}g protein</div>
+        </div>
+        <div class="log-right"><button class="del-btn" onclick="deleteNutrition(${n.ts})">remove</button></div>
+      </div>`
+    ).join('');
+  }
+
+  function renderHabits() {
+    const el = document.getElementById('habits-list');
+    if (!habits.length) { el.innerHTML = '<div class="empty">Add your first habit below</div>'; return; }
+    el.innerHTML = habits.map(h => {
+      const done = habitDone.includes(h.id);
+      return `<div class="habit-row">
+        <span class="habit-name">${h.name}</span>
+        <div class="habit-actions">
+          <button class="del-btn" onclick="deleteHabit(${h.id})">remove</button>
+          <button class="check-btn ${done ? 'done' : ''}" onclick="toggleHabit(${h.id})">${done ? '✓' : ''}</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderDash() {
+    const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 7);
+    const wkStr = weekAgo.toLocaleDateString('en-CA');
+    document.getElementById('dash-workouts').textContent = workouts.filter(w => w.date >= wkStr).length;
+    document.getElementById('dash-pickle').textContent = pickleball.filter(p => p.date >= wkStr).length;
+    document.getElementById('dash-cals').textContent = nutrition.filter(n => n.date === today).reduce((a, n) => a + n.cal, 0);
+    document.getElementById('dash-habits').textContent = `${habitDone.length}/${habits.length}`;
+
+    const recent = [];
+    workouts.slice(0, 3).forEach(w => recent.push({ label: w.name, sub: w.sets ? w.sets.map((s, i) => `${s.weight}lbs×${s.reps}`).join(', ') : '', date: w.date, type: 'Lifting' }));
+    pickleball.slice(0, 3).forEach(p => recent.push({ label: `${p.intensity} session`, sub: `${p.duration} min`, date: p.date, type: 'Pickleball' }));
+    recent.sort((a, b) => b.date.localeCompare(a.date));
+
+    const el = document.getElementById('dash-recent');
+    if (!recent.length) { el.innerHTML = '<div class="empty">No activity yet — start logging!</div>'; return; }
+    el.innerHTML = recent.slice(0, 4).map(r =>
+      `<div class="log-item">
+        <div>
+          <div class="log-label">${r.label} <span class="badge">${r.type}</span></div>
+          <div class="log-sub">${r.sub}</div>
+        </div>
+        <div class="log-right">${r.date}</div>
+      </div>`
+    ).join('');
+    renderAdvice();
+  }
+
+  function renderAll() { renderWorkout(); renderPickleball(); renderNutrition(); renderHabits(); renderDash(); }
+  renderAll();
+</script>
+</body>
+</html>
